@@ -49,8 +49,6 @@ export class Engine {
   private comboTimer = 0;
   private missileTimer = 0;
   private laserTimer = 0;
-  private exhaustTimer = 0;
-  private emberTimer = 0;
   private launchBoostTimer = 0;
   private shakeIntensity = 0;
   private titleOrbitTime = 0;
@@ -379,15 +377,6 @@ export class Engine {
     this.env.update(dt, this.phase === 'playing' ? 1 : 0.72);
     this.particles.update(dt);
 
-    // Exhaust ribbons from player jet
-    this.exhaustTimer -= dt;
-    if (this.exhaustTimer <= 0) {
-      this.exhaustTimer = 0.032;
-      const [leftEx, rightEx] = this.player.getExhaustPositions();
-      this.particles.spawnRibbon(leftEx.x, leftEx.y, leftEx.z, 0x5ff7ff, 0.65, 28);
-      this.particles.spawnRibbon(rightEx.x, rightEx.y, rightEx.z, 0x5ff7ff, 0.65, 28);
-    }
-
     if (this.phase === 'title') {
       this.audio.updateEngineIntensity(0.25);
       this.audio.setMusicState('exploration');
@@ -447,17 +436,6 @@ export class Engine {
     this.player.setThrottle(activeThrottle);
     this.player.update(dt, inX, inY);
     this.audio.updateEngineIntensity(activeThrottle);
-
-    // Occasional glowing ember/spark particles from nozzles during high throttle
-    if (activeThrottle > 0.72) {
-      this.emberTimer -= dt;
-      if (this.emberTimer <= 0) {
-        this.emberTimer = 0.045;
-        const [leftEx, rightEx] = this.player.getExhaustPositions();
-        this.particles.spawnHitSparks(leftEx.x, leftEx.y, leftEx.z + 0.5, 0xffaa44);
-        this.particles.spawnHitSparks(rightEx.x, rightEx.y, rightEx.z + 0.5, 0x70f8ff);
-      }
-    }
 
     // Combo decay
     if (this.combo > 1) {

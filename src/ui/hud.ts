@@ -380,7 +380,7 @@ export class HudOverlay {
         this.endTitle.innerHTML = 'MISSION<br/>COMPLETE';
       } else {
         this.endSub.textContent = `LEVEL 0${snap.level} • WAVE 0${snap.wave}`;
-        this.endTitle.innerHTML = 'HULL<br/>CRITICAL';
+        this.endTitle.innerHTML = 'SHOT<br/>DOWN';
       }
       this.endScore.textContent = this.formatScore(snap.score);
       this.endBestScore.textContent = this.formatScore(snap.bestScore);
