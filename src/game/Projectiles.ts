@@ -19,6 +19,9 @@ export interface ActiveEnemyBolt {
   x: number;
   y: number;
   z: number;
+  prevX: number;
+  prevY: number;
+  prevZ: number;
   vx: number;
   vy: number;
   vz: number;
@@ -94,12 +97,11 @@ export class Projectiles {
     this.laserCoreMesh.frustumCulled = false;
     scene.add(this.laserCoreMesh);
 
-    // Enemy fiery ballistic tracer streaks: long, straight tapered glow oriented along velocity
-    const boltGeo = new THREE.CylinderGeometry(0.145, 0.048, 5.8, 8);
+    // Enemy fiery outer tracer streak (tapered dart oriented along velocity)
+    const boltGeo = new THREE.ConeGeometry(0.18, 2.2, 8);
     boltGeo.rotateX(Math.PI / 2);
-    boltGeo.translate(0, 0, -2.9);
     const boltMat = new THREE.MeshBasicMaterial({
-      color: 0xff5514,
+      color: 0xff5a14,
       transparent: true,
       opacity: 0.92,
       blending: THREE.AdditiveBlending,
@@ -110,14 +112,13 @@ export class Projectiles {
     this.enemyBoltMesh.frustumCulled = false;
     scene.add(this.enemyBoltMesh);
 
-    // Hot white-gold inner incendiary core
-    const coreGeo = new THREE.CylinderGeometry(0.068, 0.022, 4.6, 6);
+    // Hot white-gold inner fire core for enemy tracers
+    const coreGeo = new THREE.ConeGeometry(0.08, 1.35, 6);
     coreGeo.rotateX(Math.PI / 2);
-    coreGeo.translate(0, 0, -2.3);
     const coreMat = new THREE.MeshBasicMaterial({
-      color: 0xfff0b0,
+      color: 0xffe28a,
       transparent: true,
-      opacity: 1.0,
+      opacity: 0.98,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -152,11 +153,14 @@ export class Projectiles {
         x: 0,
         y: -9999,
         z: 0,
+        prevX: 0,
+        prevY: -9999,
+        prevZ: 0,
         vx: 0,
         vy: 0,
         vz: 0,
         life: 0,
-        radius: 0.16,
+        radius: 0.22,
         trailTimer: 0,
       });
       this.enemyBoltMesh.setMatrixAt(i, this.dummy.matrix);
@@ -253,6 +257,9 @@ export class Projectiles {
         b.x = x;
         b.y = y;
         b.z = z;
+        b.prevX = x;
+        b.prevY = y;
+        b.prevZ = z;
         b.vx = vx;
         b.vy = vy;
         b.vz = vz;
@@ -308,6 +315,9 @@ export class Projectiles {
       if (!b.active) continue;
       boltDirty = true;
       b.life -= dt;
+      b.prevX = b.x;
+      b.prevY = b.y;
+      b.prevZ = b.z;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       b.z += b.vz * dt;
@@ -320,14 +330,22 @@ export class Projectiles {
         this.enemyBoltMesh.setMatrixAt(i, this.dummy.matrix);
         this.enemyCoreMesh.setMatrixAt(i, this.dummy.matrix);
       } else {
-        // Orient straight fiery tracer streak cleanly along its velocity vector
+        // Orient fiery tracer dart along its velocity vector
         this.dummy.position.set(b.x, b.y, b.z);
         this.lookTarget.set(b.x + b.vx, b.y + b.vy, b.z + b.vz);
         this.dummy.lookAt(this.lookTarget);
-        this.dummy.scale.set(1, 1, 1);
+        const flicker = 0.92 + Math.sin(b.life * 45 + i) * 0.14;
+        this.dummy.scale.set(flicker, flicker, 1.0 + (flicker - 1.0) * 0.5);
         this.dummy.updateMatrix();
         this.enemyBoltMesh.setMatrixAt(i, this.dummy.matrix);
         this.enemyCoreMesh.setMatrixAt(i, this.dummy.matrix);
+
+        // Emit subtle fiery ember trail
+        b.trailTimer -= dt;
+        if (b.trailTimer <= 0) {
+          b.trailTimer = 0.045;
+          particles.spawnRibbon(b.x, b.y, b.z - 0.35, 0xff7722, 0.55, 6);
+        }
       }
     }
     if (boltDirty) {

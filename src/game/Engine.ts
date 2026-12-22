@@ -646,13 +646,34 @@ export class Engine {
       }
     }
 
-    // 3. Enemy Fiery Tracers vs Player (accurate local-space fuselage + wing hitbox)
+    // 3. Enemy Fiery Tracers vs Player (swept segment check + small impact explosion on hit)
     for (let bi = 0; bi < this.projectiles.enemyBolts.length; bi++) {
       const b = this.projectiles.enemyBolts[bi];
       if (!b.active) continue;
-      if (this.player.containsProjectile(b.x, b.y, b.z, b.radius)) {
+
+      let hitX = b.x;
+      let hitY = b.y;
+      let hitZ = b.z;
+      let didHit = false;
+      const steps = 4;
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const sx = b.prevX + (b.x - b.prevX) * t;
+        const sy = b.prevY + (b.y - b.prevY) * t;
+        const sz = b.prevZ + (b.z - b.prevZ) * t;
+        if (this.player.containsProjectile(sx, sy, sz, b.radius)) {
+          hitX = sx;
+          hitY = sy;
+          hitZ = sz;
+          didHit = true;
+          break;
+        }
+      }
+
+      if (didHit) {
         this.projectiles.deactivateEnemyBolt(bi);
-        this.particles.spawnHitSparks(b.x, b.y, b.z, 0xff8b2c);
+        this.particles.spawnExplosion(hitX, hitY, hitZ, 0.42);
+        this.particles.spawnHitSparks(hitX, hitY, hitZ, 0xff9a38);
         this.damagePlayer(5);
       }
     }
