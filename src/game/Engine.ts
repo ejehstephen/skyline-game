@@ -228,7 +228,10 @@ export class Engine {
   private readonly handleResize = (): void => {
     const w = window.innerWidth;
     const h = Math.max(1, window.innerHeight);
-    this.camera.aspect = w / h;
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    // Slightly widen vertical FOV on narrower screens so wings never clip
+    this.camera.fov = aspect < 1.35 ? 66 : aspect > 2.0 ? 54 : 58;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
   };

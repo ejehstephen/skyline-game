@@ -208,6 +208,19 @@ export class HudOverlay {
           </div>
         </div>
       </div>
+
+      <div class="rotate-overlay" id="rotate-overlay" aria-live="polite">
+        <div class="rotate-card">
+          <svg class="rotate-icon" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect x="20" y="10" width="24" height="44" rx="4" stroke="currentColor" stroke-width="3" />
+            <circle cx="32" cy="47" r="2" fill="currentColor" />
+            <path d="M50 26C54 31 54 39 48 45" stroke="#ffae42" stroke-width="3" stroke-linecap="round" />
+            <path d="M47 40V46H53" stroke="#ffae42" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <div class="rotate-title">ROTATE DEVICE</div>
+          <div class="rotate-sub">PLAY SKYLINE STRIKE IN LANDSCAPE MODE</div>
+        </div>
+      </div>
     `;
 
     this.hudLayer = this.root.querySelector('#hud-layer')!;
