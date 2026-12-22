@@ -3,7 +3,9 @@ import type { GraphicsQuality, HudSnapshot, WaveBannerInfo } from '../game/types
 
 export interface HudCallbacks {
   onPlay: () => void;
-  onPlayLevel: (level: number) => void;
+  onTogglePause: () => void;
+  onResume: () => void;
+  onQuitToTitle: () => void;
   onToggleMute: () => void;
   onToggleQuality: () => void;
   onFireMissile: () => void;
@@ -58,6 +60,7 @@ export class HudOverlay {
   private endBestScore!: HTMLElement;
 
   private audioPanel!: HTMLElement;
+  private pauseScreen!: HTMLElement;
 
   constructor(root: HTMLElement, callbacks: HudCallbacks) {
     this.root = root;
@@ -97,6 +100,7 @@ export class HudOverlay {
           <div class="hud-top-right">
             <div class="score-row">
               <div class="score-text" id="score-text">SCORE: 000,000</div>
+              <button class="mute-btn" id="pause-btn" type="button" aria-label="Pause game">II</button>
               <button class="mute-btn" id="hud-audio-btn" type="button" aria-label="Audio settings">MIX</button>
               <button class="mute-btn" id="mute-btn" type="button" aria-label="Toggle sound">SFX</button>
             </div>
@@ -149,10 +153,7 @@ export class HudOverlay {
             <button class="secondary-btn" id="quality-btn" type="button">HIGH</button>
           </div>
           <div class="btn-row level-row">
-            <button class="secondary-btn level-btn" data-level="1" type="button">LV 1</button>
-            <button class="secondary-btn level-btn" data-level="2" type="button">LV 2</button>
-            <button class="secondary-btn level-btn" data-level="3" type="button">LV 3</button>
-            <button class="secondary-btn audio-open-btn" id="title-audio-btn" type="button">AUDIO</button>
+            <button class="secondary-btn audio-open-btn" id="title-audio-btn" type="button">AUDIO SETTINGS</button>
           </div>
           <div class="menu-controls">
             DESKTOP: WASD / ARROWS + SPACE + SHIFT/E<br/>
@@ -180,6 +181,20 @@ export class HudOverlay {
           </div>
         </div>
       </div>
+      <div class="overlay-screen hidden" id="pause-screen">
+        <div class="menu-card">
+          <p class="game-subtitle">FLIGHT SUSPENDED</p>
+          <h2 class="game-title">PAUSED</h2>
+          <div class="btn-row">
+            <button class="primary-btn" id="resume-btn" type="button">RESUME</button>
+          </div>
+          <div class="btn-row level-row">
+            <button class="secondary-btn audio-open-btn" id="pause-audio-btn" type="button">AUDIO</button>
+            <button class="secondary-btn audio-open-btn" id="quit-btn" type="button">MENU</button>
+          </div>
+        </div>
+      </div>
+
       <div class="overlay-screen hidden" id="audio-panel">
         <div class="menu-card audio-card">
           <p class="game-subtitle">CHANNEL MIXER</p>
@@ -251,9 +266,14 @@ export class HudOverlay {
     this.endScore = this.root.querySelector('#end-score')!;
     this.endBestScore = this.root.querySelector('#end-best-score')!;
     this.audioPanel = this.root.querySelector('#audio-panel')!;
+    this.pauseScreen = this.root.querySelector('#pause-screen')!;
 
     const playBtn = this.root.querySelector('#play-btn') as HTMLButtonElement;
     const replayBtn = this.root.querySelector('#replay-btn') as HTMLButtonElement;
+    const pauseBtn = this.root.querySelector('#pause-btn') as HTMLButtonElement;
+    const resumeBtn = this.root.querySelector('#resume-btn') as HTMLButtonElement;
+    const quitBtn = this.root.querySelector('#quit-btn') as HTMLButtonElement;
+    const pauseAudioBtn = this.root.querySelector('#pause-audio-btn') as HTMLButtonElement;
     const titleAudioBtn = this.root.querySelector('#title-audio-btn') as HTMLButtonElement;
     const hudAudioBtn = this.root.querySelector('#hud-audio-btn') as HTMLButtonElement;
     const audioCloseBtn = this.root.querySelector('#audio-close-btn') as HTMLButtonElement;
@@ -276,6 +296,13 @@ export class HudOverlay {
 
     playBtn.addEventListener('click', () => this.callbacks.onPlay());
     replayBtn.addEventListener('click', () => this.callbacks.onPlay());
+    pauseBtn.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      this.callbacks.onTogglePause();
+    });
+    resumeBtn.addEventListener('click', () => this.callbacks.onResume());
+    quitBtn.addEventListener('click', () => this.callbacks.onQuitToTitle());
+    pauseAudioBtn.addEventListener('click', openAudioPanel);
     titleAudioBtn.addEventListener('click', openAudioPanel);
     hudAudioBtn.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -293,12 +320,6 @@ export class HudOverlay {
         ) as HTMLElement | null;
         if (valEl) valEl.textContent = `${pct}%`;
         this.callbacks.onSetVolume(key, pct / 100);
-      });
-    });
-    this.root.querySelectorAll<HTMLButtonElement>('.level-btn[data-level]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const lv = Number(btn.dataset.level) || 1;
-        this.callbacks.onPlayLevel(lv);
       });
     });
     this.muteBtn.addEventListener('click', () => this.callbacks.onToggleMute());
@@ -325,6 +346,10 @@ export class HudOverlay {
       this.waveBanner.classList.remove('visible');
       this.bannerTimeout = null;
     }, 1800);
+  }
+
+  public setPaused(paused: boolean): void {
+    this.pauseScreen.classList.toggle('hidden', !paused);
   }
 
   public updateQualityLabel(quality: GraphicsQuality): void {

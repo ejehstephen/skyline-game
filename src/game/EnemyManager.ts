@@ -530,17 +530,17 @@ export class EnemyManager {
         e.y = nextY;
         e.group.rotation.z = THREE.MathUtils.clamp(-vx * 0.04, -0.35, 0.35);
 
-        // Spread fiery tracer bursts (wider & faster in Level 1 W3 / Level 2)
+        // Spread fiery tracer bursts (balanced intensity so players can advance smoothly)
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && e.z > -42) {
-          e.fireTimer = this.level >= 2 ? 1.35 : 1.55;
+          e.fireTimer = this.level >= 2 ? 2.4 : 2.8;
           onEnemyFire?.(true);
           const dx = playerPos.x - e.x;
           const dy = playerPos.y - e.y;
           const dz = playerPos.z - e.z;
           const len = Math.hypot(dx, dy, dz) || 1;
-          const baseSpeed = this.level >= 2 ? 32 : 29;
-          const halfSpread = this.level >= 2 ? 3 : 2;
+          const baseSpeed = this.level >= 2 ? 24 : 21;
+          const halfSpread = this.level >= 2 ? 2 : 1;
           for (let s = -halfSpread; s <= halfSpread; s++) {
             const spreadAngle = s * 0.14;
             const dirX = dx / len + Math.sin(spreadAngle) * 0.85;
@@ -584,17 +584,17 @@ export class EnemyManager {
         e.y = nextY;
         e.group.rotation.z = THREE.MathUtils.clamp(-vx * 0.05, -0.55, 0.55);
 
-        // Aimed fiery tracer shot
+        // Aimed fiery tracer shot (reduced fire intensity for fair progression)
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && e.z > -46 && e.z < -8) {
-          const baseCd = e.kind === 'interceptor' ? 1.4 : 2.0;
-          e.fireTimer = this.level >= 2 ? baseCd * 0.82 : baseCd;
+          const baseCd = e.kind === 'interceptor' ? 2.5 : 3.2;
+          e.fireTimer = this.level >= 2 ? baseCd * 0.88 : baseCd;
           onEnemyFire?.(false);
           const dx = playerPos.x - e.x;
           const dy = playerPos.y - e.y;
           const dz = playerPos.z - e.z;
           const len = Math.hypot(dx, dy, dz) || 1;
-          const speed = (e.kind === 'interceptor' ? 30 : 25) + (this.level >= 2 ? 4 : 0);
+          const speed = (e.kind === 'interceptor' ? 23 : 19) + (this.level >= 2 ? 2.5 : 0);
           projectiles.spawnEnemyBolt(
             e.x,
             e.y,

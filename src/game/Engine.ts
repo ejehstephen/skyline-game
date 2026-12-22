@@ -40,8 +40,10 @@ export class Engine {
   private readonly onLaserFire?: () => void;
 
   private phase: GamePhase = 'title';
+  private paused = false;
   private quality: GraphicsQuality = 'high';
   private hull = MAX_HULL;
+  private invulnTimer = 0;
   private score = 0;
   private combo = 1;
   private comboTimer = 0;
@@ -105,7 +107,9 @@ export class Engine {
 
     this.hud = new HudOverlay(hudRoot, {
       onPlay: () => this.startGame(1),
-      onPlayLevel: (level) => this.startGame(level),
+      onTogglePause: () => this.togglePause(),
+      onResume: () => this.setPaused(false),
+      onQuitToTitle: () => this.quitToTitle(),
       onToggleMute: () => {
         this.audio.unlock();
         this.audio.toggleMute();
@@ -181,6 +185,14 @@ export class Engine {
       this.keys.add(e.code);
       if (
         this.phase === 'playing' &&
+        (e.code === 'Escape' || e.code === 'KeyP')
+      ) {
+        this.togglePause();
+        return;
+      }
+      if (
+        this.phase === 'playing' &&
+        !this.paused &&
         (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyE')
       ) {
         this.tryFireMissile();
@@ -248,11 +260,41 @@ export class Engine {
     this.rafId = window.requestAnimationFrame(tick);
   }
 
+  private togglePause(): void {
+    if (this.phase !== 'playing') return;
+    this.setPaused(!this.paused);
+  }
+
+  private setPaused(nextPaused: boolean): void {
+    this.paused = nextPaused;
+    this.hud.setPaused(nextPaused);
+    if (nextPaused) {
+      this.audio.stopMaster();
+    } else {
+      this.audio.restoreMaster();
+    }
+  }
+
+  private quitToTitle(): void {
+    this.paused = false;
+    this.hud.setPaused(false);
+    this.phase = 'title';
+    this.audio.restoreMaster();
+    this.audio.setMusicState('exploration');
+    this.enemies.reset();
+    this.projectiles.clear();
+    this.particles.clear();
+    this.player.reset();
+  }
+
   private startGame(startLevel = 1): void {
     this.audio.unlock();
     this.audio.restoreMaster();
+    this.paused = false;
+    this.hud.setPaused(false);
     this.phase = 'playing';
     this.hull = MAX_HULL;
+    this.invulnTimer = 0;
     this.score = 0;
     this.combo = 1;
     this.comboTimer = 0;
@@ -303,7 +345,8 @@ export class Engine {
   }
 
   private damagePlayer(amount: number): void {
-    if (this.phase !== 'playing') return;
+    if (this.phase !== 'playing' || this.invulnTimer > 0) return;
+    this.invulnTimer = 0.35;
     this.hull = Math.max(0, this.hull - amount);
     this.player.flashHit();
     this.audio.playDamage();
@@ -324,6 +367,14 @@ export class Engine {
   }
 
   private update(dt: number): void {
+    if (this.paused) {
+      return;
+    }
+
+    if (this.invulnTimer > 0) {
+      this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    }
+
     // Scroll terrain & particles continuously
     this.env.update(dt, this.phase === 'playing' ? 1 : 0.72);
     this.particles.update(dt);
@@ -624,7 +675,7 @@ export class Engine {
       if (this.player.containsProjectile(b.x, b.y, b.z, b.radius)) {
         this.projectiles.deactivateEnemyBolt(bi);
         this.particles.spawnHitSparks(b.x, b.y, b.z, 0xff8b2c);
-        this.damagePlayer(14);
+        this.damagePlayer(5);
       }
     }
 
@@ -636,7 +687,7 @@ export class Engine {
       if (distSq <= hitR * hitR) {
         this.enemies.damageEnemy(e.id, 999);
         this.particles.spawnExplosion(e.x, e.y, e.z, 1.1);
-        this.damagePlayer(22);
+        this.damagePlayer(10);
       }
     }
   }
