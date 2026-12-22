@@ -94,11 +94,12 @@ export class Projectiles {
     this.laserCoreMesh.frustumCulled = false;
     scene.add(this.laserCoreMesh);
 
-    // Enemy fiery outer tracer streak (tapered dart oriented along velocity)
-    const boltGeo = new THREE.ConeGeometry(0.18, 2.2, 8);
+    // Enemy fiery ballistic tracer streaks: long, straight tapered glow oriented along velocity
+    const boltGeo = new THREE.CylinderGeometry(0.145, 0.048, 5.8, 8);
     boltGeo.rotateX(Math.PI / 2);
+    boltGeo.translate(0, 0, -2.9);
     const boltMat = new THREE.MeshBasicMaterial({
-      color: 0xff5a14,
+      color: 0xff5514,
       transparent: true,
       opacity: 0.92,
       blending: THREE.AdditiveBlending,
@@ -109,13 +110,14 @@ export class Projectiles {
     this.enemyBoltMesh.frustumCulled = false;
     scene.add(this.enemyBoltMesh);
 
-    // Hot white-gold inner fire core for enemy tracers
-    const coreGeo = new THREE.ConeGeometry(0.08, 1.35, 6);
+    // Hot white-gold inner incendiary core
+    const coreGeo = new THREE.CylinderGeometry(0.068, 0.022, 4.6, 6);
     coreGeo.rotateX(Math.PI / 2);
+    coreGeo.translate(0, 0, -2.3);
     const coreMat = new THREE.MeshBasicMaterial({
-      color: 0xffe28a,
+      color: 0xfff0b0,
       transparent: true,
-      opacity: 0.98,
+      opacity: 1.0,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
@@ -318,22 +320,14 @@ export class Projectiles {
         this.enemyBoltMesh.setMatrixAt(i, this.dummy.matrix);
         this.enemyCoreMesh.setMatrixAt(i, this.dummy.matrix);
       } else {
-        // Orient fiery tracer dart along its velocity vector
+        // Orient straight fiery tracer streak cleanly along its velocity vector
         this.dummy.position.set(b.x, b.y, b.z);
         this.lookTarget.set(b.x + b.vx, b.y + b.vy, b.z + b.vz);
         this.dummy.lookAt(this.lookTarget);
-        const flicker = 0.92 + Math.sin(b.life * 45 + i) * 0.14;
-        this.dummy.scale.set(flicker, flicker, 1.0 + (flicker - 1.0) * 0.5);
+        this.dummy.scale.set(1, 1, 1);
         this.dummy.updateMatrix();
         this.enemyBoltMesh.setMatrixAt(i, this.dummy.matrix);
         this.enemyCoreMesh.setMatrixAt(i, this.dummy.matrix);
-
-        // Emit subtle fiery ember trail
-        b.trailTimer -= dt;
-        if (b.trailTimer <= 0) {
-          b.trailTimer = 0.045;
-          particles.spawnRibbon(b.x, b.y, b.z - 0.35, 0xff7722, 0.55, 6);
-        }
       }
     }
     if (boltDirty) {
