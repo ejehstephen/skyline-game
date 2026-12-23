@@ -1,5 +1,8 @@
 import './style.css';
+import { inject } from '@vercel/analytics';
 import { Engine } from './game/Engine';
+
+inject();
 
 const canvas = document.getElementById('game-canvas') as HTMLCanvasElement | null;
 const hudRoot = document.getElementById('hud-root');
